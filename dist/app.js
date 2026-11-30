@@ -395,7 +395,7 @@ function weeklyGoalPanel(){
     <option value="">Selected range</option>
     ${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(letter=>`<option value="${letter}">All ${letter} words</option>`).join('')}
    </select>
-   ${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((day,i)=>`<label><input type="checkbox" name="weekDay" value="${i}" ${(weeklyGoal?.days||[0,1,2,3,4,5,6]).includes(i)?'checked':''}> ${day}</label>`).join('')}
+   <div class="goal-weekdays" role="group" aria-label="Study days">${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((day,i)=>`<label><input type="checkbox" name="weekDay" value="${i}" ${(weeklyGoal?.days||[0,1,2,3,4,5,6]).includes(i)?'checked':''}> ${day}</label>`).join('')}</div>
    <span id="weeklyRangeCount" class="sub">${rangeSize} words</span><output id="weeklyPreview"></output>
    <button class="btn outline" ${rangeSize?'':'disabled'}>Set weekly goal</button>${week.goal?'<button type="button" class="btn outline" id="clearWeeklyGoal">Clear goal</button>':''}
   </form>
@@ -459,7 +459,10 @@ function studyHistoryPanel(){
  const weak=cards.filter(card=>status(rec(card))==='red').length;
  return `<section class="panel study-history"><h2>Study activity</h2><div class="row"><span>${streak} day streak</span><button class="btn outline" id="practiceWeak" ${weak?'':'disabled'}>Practice weak words · ${weak}</button></div>
  <ol class="activity-chart" aria-label="Words reviewed over the last seven days">${recent.map(day=>{const count=history[day]?.ids?.length||0;return `<li><span>${count}</span><i style="--height:${count/maximum*100}%"></i><small>${day.slice(5)}</small></li>`}).join('')}</ol>
- <p class="sub">Mastered on recorded days · ${recent.filter(day=>history[day]).map(day=>day.slice(5)+' '+Number(history[day].mastered||0)).join(' · ')||'No recent activity'}</p></section>`;
+ <h3>Mastered words</h3><ol class="activity-chart" aria-label="Mastered word counts">${recent.map(day=>{
+  const count=Number(history[day]?.mastered||0), max=Math.max(1,...recent.map(date=>Number(history[date]?.mastered||0)));
+  return `<li><span>${history[day]?count:'—'}</span><i style="--height:${count/max*100}%"></i><small>${day.slice(5)}</small></li>`;
+ }).join('')}</ol></section>`;
 }
 function home(){const pending=cards.filter(due),counts=Object.keys(labels).map(s=>cards.filter(c=>status(rec(c))===s).length),learned=cards.length-counts[0];return title('Today')+`${bookmarkCard()}${studyHistoryPanel()}<div class="hero"><section class="panel feature"><h2>Review</h2><div class="big">${pending.length}<span style="font-size:14px;margin-left:12px">words due for review</span></div><button class="btn" id="review">Start today’s review ↗</button><div class="bridge"></div></section><section class="panel"><h2 style="font-family:Georgia;font-size:32px;margin-top:18px">THE BRIDGE</h2><p class="sub">${cards.length.toLocaleString()} cards · pp. 2–241</p><div class="progress"><i style="width:${learned/cards.length*100}%"></i></div><div class="row sub"><span>Started ${learned} / ${cards.length}</span><button class="btn outline" id="explore">Browse library →</button></div></section></div><div class="stats">${Object.keys(labels).map((s,i)=>`<div class="stat"><span><i class="dot ${s}"></i>${labels[s]}</span><strong>${counts[i].toLocaleString()}</strong></div>`).join('')}</div><section class="panel"><div class="section-head"><h2>Choose your study range</h2></div>${controls()}<div class="row"><span class="sub">pp. ${filters.from}–${filters.to}${filters.tag?' · '+esc(filters.tag):''} · ${selected().length} words</span><button id="start" class="btn">Practice this range →</button></div>${weeklyGoalPanel()}</section><section style="margin-top:30px"><div class="section-head"><h2>Words to revisit</h2></div>${pending.length?pending.slice(0,5).map(c=>row(c)).join(''):'<div class="panel sub">No reviews due</div>'}</section>`}
 const roundKey='bridge-practice-round-v1';

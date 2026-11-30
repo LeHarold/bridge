@@ -160,3 +160,5 @@ nav button.active{box-shadow:inset 3px 0 #b8d79d}
 }
 
 #weeklyGoalForm input[name=weekDay]{width:auto;accent-color:#507d39}#weeklyGoalForm label:has([name=weekDay]){border-radius:18px;padding:4px 7px;background:#edf2e5;font-size:12px}#weeklyGoalForm label:has(:checked){background:#d7e7ca}footer a{color:#365e44}.activity-chart{list-style:none;display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding:0}.activity-chart li{display:grid;grid-template-rows:auto 44px auto;text-align:center;gap:3px}.activity-chart i{align-self:end;height:var(--height);background:#86a977;border-radius:4px}.report-word{display:inline-block;margin:5px 0;color:inherit}
+
+.goal-weekdays{display:flex;gap:4px;max-width:100%;overflow-x:auto;padding:4px 2px}.goal-weekdays label{white-space:nowrap}
