@@ -165,3 +165,12 @@ nav button.active{box-shadow:inset 3px 0 #b8d79d}
 
 .study-settings{margin:8px 0}.study-settings summary,.weekly-editor summary{cursor:pointer;padding:8px;border:1px solid var(--line);border-radius:8px}.weekly-editor{margin:8px 0}.goal-weekdays{flex-wrap:wrap;overflow:visible}.tap-flash .chinese-translation{text-align:left}.tap-flash .flash-reveal{width:100%}body:has(dialog[open]) .floating-tools{visibility:hidden}#from,#to{appearance:textfield}#from::-webkit-inner-spin-button,#to::-webkit-inner-spin-button{appearance:none}.library-actions a{text-decoration:none}
 @media(max-width:600px){main{padding-bottom:96px}.quiz-card #grading.quiz-graded #previousQuestion{position:static}.quiz-card #nextQuestion{position:fixed;z-index:55;left:14px;bottom:max(14px,env(safe-area-inset-bottom));min-height:44px}.tools-trigger{min-height:44px;padding:8px 12px}}
+
+#miniPlayer:not([hidden]){position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:12px;right:102px;max-width:550px;z-index:54;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px;padding:5px;background:var(--bg);border:1px solid var(--line);border-radius:10px;box-shadow:0 3px 16px #183d3626}#miniPlayer #rangeAudioStatus:not([hidden]){position:static;min-width:0;box-shadow:none;padding:3px;background:transparent;color:var(--ink)}#miniProgress{grid-column:1/-1;width:100%;height:4px}#miniPlayer .btn{padding:5px}#rangeAudioStatus strong,#rangeAudioCaption{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.large-text :is(.word-row,.flash,.feedback){font-size:120%}.large-text .word-row .library-example,.large-text .flash .example-line{font-size:1.1em}
+:root[data-theme=dark]{color-scheme:dark;--bg:#17231f;--ink:#e3eee5;--muted:#afc3b6;--line:#40574b} 
+@media(prefers-color-scheme:dark){:root[data-theme=system]{color-scheme:dark;--bg:#17231f;--ink:#e3eee5;--muted:#afc3b6;--line:#40574b}}
+:root:where([data-theme=dark],[data-theme=system]):has(body) :is(.panel,.flash,aside,dialog,input,select,.quick-tools-panel){background:var(--bg);color:var(--ink)} 
+:root[data-theme=dark] :is(.feedback,.choice-option.choice-correct,.choice-option.choice-wrong,.weekly-days li[aria-current=date],#weeklyGoalForm label,#followAudioWord[aria-pressed=true],.library-entry.is-playing-word,.library-icon[aria-pressed=true]){background:#31493c;color:#ecf5ee}
+:root[data-theme=dark] .choice-option.choice-wrong{background:#582e35}
+:root[data-theme=dark] :is(.chinese-translation,.word-chinese,.choice-gloss,.word-pos){color:#c2e6c5}
+@media print{#miniPlayer{display:none!important}}
