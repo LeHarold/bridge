@@ -571,11 +571,7 @@ document.addEventListener('click',event=>{
  if(view!=='cards'||event.defaultPrevented||event.target.closest('button,a,input,select,textarea,label,audio,dialog')||window.getSelection()?.toString())return;
  if(event.target.closest('.tap-flash')||event.target.matches('body,main,#content,#studyBody,#grading'))void advanceFlashcard();
 });
-document.addEventListener('keydown',event=>{
- if(view!=='cards'||!event.target.matches('.tap-flash')||!['Enter',' '].includes(event.key)||event.repeat)return;
- event.preventDefault();
- void advanceFlashcard();
-});
+
 function norm(s){return s.toLowerCase().trim().replace(/[’‘]/g,"'").replace(/\s+/g,' ').replace(/[.!?]$/,'')}
 async function check(force){if(locked)return;const c=queue[index],answer=$('#answer').value;const alternatives=question(c,index%2===1).answers.flatMap(a=>a.split(/\s*[=;]\s*/)).map(norm);const ok=force===false?false:alternatives.includes(norm(answer));locked=true;try{await put(grade(rec(c),ok));$('#submit').disabled=true;$('#dontKnow').disabled=true;$('#answer').disabled=true;$('#feedback').innerHTML=`<div class="feedback ${ok?'':'bad'}"><strong>${ok?'Correct ✓':'Incorrect'}</strong><br>Answer: ${esc(c.word)} ${phoneticsHtml(c)}<br>Definition: ${esc(c.meaning)}<br>Examples: <div class="feedback-examples">${examplesHtml(c)}</div></div>`;$('#grading').innerHTML='<button id="next" class="btn">Next word →</button>';$('#next').onclick=next}catch(e){locked=false;toast('Could not save. This answer has not been recorded.')}}
 async function checkChoice(chosen){if(locked)return;const c=queue[index],q=currentChoice;if(!q)return;const ok=chosen===q.correctId;locked=true;try{const before=rec(c),updated=grade(before,ok);await put(updated);recordStudy(c.id);if(view!=='quiz'||q!==currentChoice||c!==queue[index])return;if(!ok)missedCards.push(c);quizAnswers.set(index,{question:q,chosen,mastered:before.streak<3&&updated.streak>=3});saveRound();showQuizAnswer(c,q,chosen);if(autoSpeak){try{speaker.speak(c.word,'auto:'+c.id)}catch{}}}catch(e){locked=false;toast('Could not save. This answer has not been recorded.')}}
@@ -605,25 +601,72 @@ document.addEventListener('click',event=>{
  if(target.closest('button,a,input,select,textarea,label,audio,dialog')||(!target.closest('#feedback')&&!target.matches('body,main,#content,#studyBody,.flash,#grading')))return;
  next();
 });
-document.addEventListener('keydown',event=>{
- if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||event.target.closest('input,select,textarea,[contenteditable],dialog'))return;
- const key=event.key.toLowerCase();
- if(['cards','quiz'].includes(view)&&queue[index]&&!event.target.closest('button,a')){
-  if(key==='b'){event.preventDefault();toggleBookmark(queue[index]);return}
-  if(key==='r'){event.preventDefault();const audio=$('#speak')||$('#listenPrompt')||$('#feedback .audioButton');audio?.click();return}
- }
- if(view==='cards'&&['s','a','arrowright',' '].includes(key)&&queue[index]&&!event.target.closest('button,a')){
-  if(key===' '&&event.defaultPrevented)return;
+const shortcutSettingsKey='bridge-shortcuts-v1';
+const shortcutList=[
+ ['reveal','Reveal flashcard',' '],['next','Next question / skip card','ArrowRight'],
+ ['previous','Previous question / card','ArrowLeft'],['confirm','Next after grading / reveal card','Enter'],
+ ['audio','Play or replay audio','r'],['bookmark','Toggle bookmark','b'],
+ ...[1,2,3,4].map(n=>['choice'+n,'Select option '+n,String(n)])
+];
+const defaultShortcuts=Object.fromEntries(shortcutList.map(([id,,key])=>[id,key.toLowerCase()]));
+let shortcuts={...defaultShortcuts};
+try{shortcuts={...shortcuts,...JSON.parse(localStorage.getItem(shortcutSettingsKey)||'{}')}}catch{}
+function shortcutLabel(key){
+ return ({' ':'Space',arrowleft:'←',arrowright:'→',arrowup:'↑',arrowdown:'↓',enter:'Enter'})[key]||key.toUpperCase();
+}
+function openShortcutSettings(){
+ const dialog=document.createElement('dialog');
+ const draft={...shortcuts};
+ dialog.innerHTML=`<h2>Keyboard shortcuts</h2><p class="sub">Focus a field and press the key you want. Use Tab to move between fields.</p><form id="shortcutForm">
+ <div class="shortcut-fields">${shortcutList.map(([id,label])=>`<label>${label} <input readonly data-shortcut="${id}" aria-label="${label}" value="${esc(shortcutLabel(draft[id]))}"></label>`).join('')}</div>
+ <p id="shortcutMessage" role="status" class="sub"></p><div class="actions"><button class="btn">Save shortcuts</button><button class="btn outline" type="button" id="shortcutDefaults">Restore defaults</button><button class="btn outline" type="button" id="shortcutClose">Cancel</button></div></form>`;
+ const message=dialog.querySelector('#shortcutMessage');
+ const fields=[...dialog.querySelectorAll('[data-shortcut]')];
+ for(const field of fields)field.onkeydown=event=>{
+  if(event.altKey||event.ctrlKey||event.metaKey||event.isComposing)return;
+  const key=event.key.toLowerCase();
+  if(!/^(?:[a-z0-9]| |enter|arrowleft|arrowright|arrowup|arrowdown)$/.test(key))return;
   event.preventDefault();
-  if(key===' ')void advanceFlashcard();
-  else if(key==='arrowright')next();
-  else $('#speak')?.click();
+  draft[field.dataset.shortcut]=key;
+  field.value=shortcutLabel(key);
+  message.textContent='';
+ };
+ dialog.querySelector('#shortcutDefaults').onclick=()=>{
+  Object.assign(draft,defaultShortcuts);
+  fields.forEach(field=>{field.value=shortcutLabel(draft[field.dataset.shortcut])});
+  message.textContent='Defaults ready to save.';
+ };
+ dialog.querySelector('#shortcutClose').onclick=()=>dialog.close();
+ dialog.querySelector('form').onsubmit=event=>{
+  event.preventDefault();
+  if(new Set(Object.values(draft)).size!==shortcutList.length){message.textContent='Assign a different key to each action.';return}
+  try{localStorage.setItem(shortcutSettingsKey,JSON.stringify(draft));shortcuts={...draft};dialog.close();toast('Shortcuts saved')}
+  catch{message.textContent='Could not save shortcuts on this device.'}
+ };
+ document.body.append(dialog);
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+ dialog.showModal();
+}
+document.addEventListener('keydown',event=>{
+ if(!['cards','quiz'].includes(view)||event.defaultPrevented||event.repeat||event.isComposing||event.altKey||event.ctrlKey||event.metaKey||document.querySelector('dialog[open]'))return;
+ if(event.target.closest('button,a,input,select,textarea,[contenteditable],dialog'))return;
+ const key=event.key.toLowerCase(),card=queue[index];
+ let action;
+ if(key===shortcuts.previous&&index>0&&!lockedForGrading())action=previousQuestion;
+ else if(view==='quiz'&&quizAnswers.has(index)&&(key===shortcuts.next||key===shortcuts.confirm))action=next;
+ else if(view==='cards'&&card&&!locked&&(key===shortcuts.reveal||key===shortcuts.confirm))action=advanceFlashcard;
+ else if(view==='cards'&&card&&!locked&&key===shortcuts.next)action=next;
+ else if(card&&key===shortcuts.bookmark)action=()=>toggleBookmark(card);
+ else if(card&&key===shortcuts.audio)action=()=>($('#speak')||$('#listenPrompt')||$('#feedback .audioButton'))?.click();
+ else if(view==='quiz'&&!locked){
+  const option=shortcutList.findIndex(([id])=>id.startsWith('choice')&&shortcuts[id]===key)-6;
+  const button=document.querySelectorAll('.choice-option')[option];
+  if(button&&!button.disabled)action=()=>button.click();
  }
- if(view!=='quiz'||event.target.closest('button,a'))return;
- if(quizAnswers.has(index)&&key==='enter'){event.preventDefault();next()}
- else if(/^[1-4]$/.test(key)){const option=document.querySelectorAll('.choice-option')[Number(key)-1];if(option&&!option.disabled){event.preventDefault();option.click()}}
-
+ if(action){event.preventDefault();void action()}
 });
+function lockedForGrading(){return locked&&!(view==='quiz'&&quizAnswers.has(index))}
+
 const recentTagsKey='bridge-recent-tags-v1';
 let recentTags=[];
 try{
@@ -795,7 +838,7 @@ window.addEventListener('scroll',()=>{if(navigationFrame)return;navigationFrame=
 phoneNavigation.addEventListener('change',()=>{document.body.classList.remove('mobile-nav-hidden');navigationY=window.scrollY;navigationTravel=0});
 
 const floatingTools=document.createElement('div');floatingTools.className='floating-tools';
-floatingTools.innerHTML=`<div id="quickToolsPanel" class="quick-tools-panel" hidden><div id="toolsAudio" hidden><button class="btn outline" id="toolsAudioPlay">Listen to results</button><label>Speed <select id="toolsAudioSpeed" aria-label="Background audio speed"><option value="1">1×</option><option value="0.9">0.9×</option><option value="0.8">0.8×</option></select></label><button class="btn outline" id="toolsAudioCaptions" aria-pressed="true">Captions</button><button class="btn outline" id="toolsFollowAudio" aria-pressed="false">Follow playback</button></div><button class="btn outline" id="studyHelp">Study help ?</button><label>Theme <select id="bridgeTheme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><label><input type="checkbox" id="bridgeLargeText"> Large text</label><button class="btn outline" id="toolsPageTop">Back to top</button><button class="btn outline" id="toggleAllChinese" aria-pressed="false">Show all Chinese</button><button class="btn outline" id="openBookmark"><span class="bookmark-light" aria-hidden="true"></span>Reading bookmark</button></div><button class="btn tools-trigger" id="quickTools" aria-expanded="false" aria-controls="quickToolsPanel" aria-label="Quick tools">☷ <span>Tools</span></button>`;
+floatingTools.innerHTML=`<div id="quickToolsPanel" class="quick-tools-panel" hidden><div id="toolsAudio" hidden><button class="btn outline" id="toolsAudioPlay">Listen to results</button><label>Speed <select id="toolsAudioSpeed" aria-label="Background audio speed"><option value="1">1×</option><option value="0.9">0.9×</option><option value="0.8">0.8×</option></select></label><button class="btn outline" id="toolsAudioCaptions" aria-pressed="true">Captions</button><button class="btn outline" id="toolsFollowAudio" aria-pressed="false">Follow playback</button></div><button class="btn outline" id="shortcutSettings">Keyboard shortcuts</button><button class="btn outline" id="studyHelp">Study help ?</button><label>Theme <select id="bridgeTheme"><option value="system">System</option><option value="light">Light</option><option value="dark">Dark</option></select></label><label><input type="checkbox" id="bridgeLargeText"> Large text</label><button class="btn outline" id="toolsPageTop">Back to top</button><button class="btn outline" id="toggleAllChinese" aria-pressed="false">Show all Chinese</button><button class="btn outline" id="openBookmark"><span class="bookmark-light" aria-hidden="true"></span>Reading bookmark</button></div><button class="btn tools-trigger" id="quickTools" aria-expanded="false" aria-controls="quickToolsPanel" aria-label="Quick tools">☷ <span>Tools</span></button>`;
 document.body.append(floatingTools);
 function syncFloatingTools(){syncToolsAudio();const bookmarkTool=document.querySelector('#openBookmark');if(bookmarkTool){bookmarkTool.classList.toggle('is-bookmarked',!!bookmark?.id);bookmarkTool.setAttribute('aria-label',bookmark?.id?'Reading bookmark saved':'Reading bookmark')}const all=cards.length>0&&cards.every(c=>translations.get(c.id)?.open);const b=document.querySelector('#toggleAllChinese');if(b){b.textContent=all?'Hide all Chinese':'Show all Chinese';b.setAttribute('aria-pressed',String(all))}}
 function closeFloatingTools(){document.querySelector('#quickToolsPanel').hidden=true;document.querySelector('#quickTools').setAttribute('aria-expanded','false')}
@@ -835,10 +878,11 @@ themePicker.onchange=textPicker.onchange=()=>{
  applyAppearance();
  try{localStorage.setItem('bridge-theme',themePicker.value);localStorage.setItem('bridge-large-text',String(textPicker.checked))}catch{}
 };
+$('#shortcutSettings').onclick=()=>{closeFloatingTools();openShortcutSettings()};
 $('#studyHelp').onclick=()=>{
  closeFloatingTools();
  const dialog=document.createElement('dialog');
- dialog.innerHTML='<h2>Study help</h2><p>Choose the printed page numbers in your book. Practice grades mastery. Three consecutive correct sessions mark a word as Mastered. Wrong answers are weak words immediately and due for review the next day.</p><p>Space flips a card. Enter advances after grading. 1–4 select answers. R replays audio. B toggles your bookmark.</p><p>Export progress before clearing browser data or switching devices.</p><form method="dialog"><button class="btn">Close</button></form>';
+ dialog.innerHTML='<h2>Study help</h2><p>Choose the printed page numbers in your book. Practice grades mastery. Three consecutive correct sessions mark a word as Mastered. Wrong answers are weak words immediately and due for review the next day.</p><p>Customize keys in Tools → Keyboard shortcuts. The defaults include ← for previous, Enter or → for next after grading, and 1–4 to select answers.</p><p>Export progress before clearing browser data or switching devices.</p><form method="dialog"><button class="btn">Close</button></form>';
  document.body.append(dialog);
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  dialog.showModal();

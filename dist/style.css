@@ -174,3 +174,5 @@ nav button.active{box-shadow:inset 3px 0 #b8d79d}
 :root[data-theme=dark] .choice-option.choice-wrong{background:#582e35}
 :root[data-theme=dark] :is(.chinese-translation,.word-chinese,.choice-gloss,.word-pos){color:#c2e6c5}
 @media print{#miniPlayer{display:none!important}}
+
+.shortcut-fields{display:grid;gap:6px}.shortcut-fields label{display:flex;justify-content:space-between;align-items:center;gap:10px}.shortcut-fields input{width:75px;text-align:center;padding:5px 8px}
