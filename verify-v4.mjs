@@ -30,12 +30,28 @@ const caches={async open(key){if(!stores.has(key))stores.set(key,cache());return
 class LocalRequest extends Request{constructor(url,options){super(new URL(url,origin),options)}}
 const worker={registration:{scope:origin},location:{origin:new URL(origin).origin},clients:{async claim(){claimed=true}},async skipWaiting(){},addEventListener(name,handler){handlers[name]=handler}};
 vm.runInNewContext(fs.readFileSync('dist/sw.js','utf8'),{self:worker,caches,URL,Request:LocalRequest,Response,fetch:async()=>{if(offline)throw Error('Network disconnected');return new Response('network')}});
-await stores.set('unrelated-data',cache());
+const projectPrefix='bridge-offline-'+encodeURIComponent(origin)+'-';
+const siblingCache='bridge-offline-'+encodeURIComponent(new URL('/another/',origin).href)+'-v1';
+stores.set(projectPrefix+'old',cache());
+stores.set(siblingCache,cache());
+stores.set('bridge-downloaded-review-audio-v2',cache());
+stores.set('unrelated-data',cache());
 async function run(name,event={}){let done;handlers[name]({...event,waitUntil(p){done=p}});await done}
-await run('install');await run('activate');assert(claimed);assert(stores.has('unrelated-data'));
+await run('install');await run('activate');assert(claimed);assert(stores.has('unrelated-data'));assert(!stores.has(projectPrefix+'old'));assert(stores.has(siblingCache));assert(stores.has('bridge-downloaded-review-audio-v2'));
 offline=true;
 for(const asset of ['','cards.json','app.js','questions.js','learning.js','icon-192.png']){let response;handlers.fetch({request:{url:origin+asset,method:'GET',mode:asset?'cors':'navigate'},respondWith(p){response=p}});assert.equal((await response).status,200);assert((await (await response).arrayBuffer()).byteLength>0)}
+for(const path of ['/','/another/','/bridge-other/']){
+ let intercepted=false;
+ handlers.fetch({request:{url:new URL(path,origin).href,method:'GET',mode:'navigate'},respondWith(){intercepted=true}});
+ assert(!intercepted,path);
+}
+let fallback;
+handlers.fetch({request:{url:origin+'offline-check',method:'GET',mode:'navigate'},respondWith(p){fallback=p}});
+assert.equal(await (await fallback).text(),fs.readFileSync('dist/index.html','utf8'));
 let result;await run('message',{data:{type:'OFFLINE_STATUS'},ports:[{postMessage(value){result=value}}]});assert.equal(result.ready,true);
 const manifest=JSON.parse(fs.readFileSync('dist/manifest.webmanifest','utf8'));assert.equal(manifest.display,'standalone');assert(manifest.icons.some(i=>i.sizes==='512x512'));
+assert.equal(manifest.id,'/bridge/');
+assert.equal(new URL(manifest.id,new URL(origin).origin).href,origin);
+assert(fs.readFileSync('dist/pwa.js','utf8').includes("register('./sw.js',{scope:'./'"));
 assert.equal(new URL(manifest.start_url,origin+'manifest.webmanifest').href,origin);assert.equal(new URL(manifest.scope,origin).href,origin);
 console.log('PASS: install precaches real files, activation, offline navigation/data/modules/icons, readiness message, install manifest');
