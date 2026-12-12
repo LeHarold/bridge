@@ -176,3 +176,40 @@ nav button.active{box-shadow:inset 3px 0 #b8d79d}
 @media print{#miniPlayer{display:none!important}}
 
 .shortcut-fields{display:grid;gap:6px}.shortcut-fields label{display:flex;justify-content:space-between;align-items:center;gap:10px}.shortcut-fields input{width:75px;text-align:center;padding:5px 8px}
+
+:root{--primary-bg:#183d36;--primary-fg:#fff;--bridge-surface:#fffef9}
+:root[data-color=dark]{--primary-bg:#a4cb9a;--primary-fg:#122c22;--bridge-surface:#22342a}
+.btn:not(.outline),nav button.active,#toast{background:var(--primary-bg);color:var(--primary-fg)}
+:root[data-color=dark] :is(.stat,.panel,.flash,aside,dialog,.quick-tools-panel){background:var(--bridge-surface);color:var(--ink)}
+:root[data-color=dark] :is(.feedback,.choice-option.choice-correct,.weekly-days li[aria-current=date],#weeklyGoalForm label,[aria-pressed=true].outline,.library-entry.is-playing-word){background:#31493c;color:#ecf5ee}
+:root[data-color=dark] .choice-option.choice-wrong{background:#582e35;color:#fff0f0}
+:root[data-color=dark] :is(.chinese-translation,.word-chinese,.choice-gloss,.word-pos){color:#c2e6c5}
+:root[data-color=dark] #weeklyGoalForm label:has(:checked){background:#405d47}
+#feedback mark{background:#f7c5be;color:#4a201b;text-decoration:underline}
+aside{height:100vh;height:100dvh;overflow-y:auto}
+dialog{max-height:90vh;max-height:90dvh}
+.quick-tools-panel{max-height:calc(100vh - 90px);max-height:calc(100dvh - 90px);overflow-y:auto;overscroll-behavior:contain}
+.tap-flash .flash-reveal .meaning{text-align:left}
+@media(max-width:768px),(max-height:500px) and (max-width:1000px){
+ input,select,textarea,.library-tag-panel .tags-input,#toolsAudio select{font-size:max(16px,1rem)}
+}
+@media(max-width:600px),(max-height:500px) and (max-width:1000px){
+ aside{position:sticky;top:0;z-index:60;width:100%;height:auto;max-height:none;overflow:visible;display:flex;padding:max(4px,env(safe-area-inset-top)) max(48px,calc(44px + env(safe-area-inset-right))) 4px max(4px,env(safe-area-inset-left))}
+ aside .brand,aside .aside-bottom,.full-library-label{display:none}
+ aside nav{margin:0;width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+ aside nav button{min-width:0;min-height:44px;padding:4px 2px;white-space:normal;overflow-wrap:anywhere;font-size:11px;text-align:center}
+ main{margin:0;min-width:0;padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ .floating-tools{position:absolute;top:max(4px,env(safe-area-inset-top));right:max(4px,env(safe-area-inset-right));bottom:auto;gap:0}
+ .tools-trigger{order:-1;width:42px;min-height:44px;padding:3px;font-size:18px}
+ .tools-trigger span{display:none}
+ .quick-tools-panel{margin-top:4px;width:min(280px,calc(100vw - 16px))}
+ #content:has(.quiz-card) .practice-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #miniPlayer:not([hidden]){right:max(10px,env(safe-area-inset-right));left:max(10px,env(safe-area-inset-left))}
+ #miniPlayer #rangeAudioCaption{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+ #miniPlayer #rangeAudioStatus{width:100%}
+ .library-actions .library-icon,.library-entry .audioButton{min-height:44px;min-width:44px}
+ .filters>*,.word-row,.weekly-goal-form,.activity-chart,.flash,.panel{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ body:has(#dictation:focus,.tags-input:focus,#search:focus) aside{position:static}
+}
+
+#progressTransfer{box-sizing:border-box;width:100%;max-width:100%;font:inherit}
