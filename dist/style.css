@@ -220,3 +220,5 @@ dialog{max-height:90vh;max-height:90dvh}
 :root[data-color=dark] :is(.progress,progress){background:rgba(255,255,255,.14)}
 :root[data-color=dark] progress::-webkit-progress-bar{background:#3b5045}
 :root[data-color=dark] .btn.outline:hover:not(:disabled){background:#405d47;color:#fff}
+
+.worksheet{list-style:none;padding:0}.worksheet li{margin:7px 0}.worksheet-answers{break-before:page}
