@@ -213,3 +213,10 @@ dialog{max-height:90vh;max-height:90dvh}
 }
 
 #progressTransfer{box-sizing:border-box;width:100%;max-width:100%;font:inherit}
+
+:root[data-color=dark] .btn.outline{color:#e3eee5;border-color:#739184}
+:root[data-color=dark] .btn:not(.outline){color:var(--primary-fg);background:var(--primary-bg)}
+:root[data-color=dark] .quick-tools-panel{background:#22342a}
+:root[data-color=dark] :is(.progress,progress){background:rgba(255,255,255,.14)}
+:root[data-color=dark] progress::-webkit-progress-bar{background:#3b5045}
+:root[data-color=dark] .btn.outline:hover:not(:disabled){background:#405d47;color:#fff}
